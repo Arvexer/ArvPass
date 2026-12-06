@@ -102,10 +102,11 @@ jobs:
           Compress-Archive -Path .\dist\* -DestinationPath .\ci-artifacts\ArvPass-win-x64.zip -Force
           Compress-Archive -Path .\dist-standalone\* -DestinationPath .\ci-artifacts\ArvPass-win-x64-standalone.zip -Force
           Copy-Item .\index.html .\ci-artifacts\ArvPass-web-index.html -Force
-          Get-ChildItem .\ci-artifacts -File | Sort-Object Name | ForEach-Object {
+          $sums = Get-ChildItem .\ci-artifacts -File -Exclude SHA256SUMS.txt | Sort-Object Name | ForEach-Object {
             $hash = (Get-FileHash -Algorithm SHA256 -Path $_.FullName).Hash.ToLowerInvariant()
             "$hash  $($_.Name)"
-          } | Out-File -FilePath .\ci-artifacts\SHA256SUMS.txt -Encoding ascii
+          }
+          $sums | Out-File -FilePath .\ci-artifacts\SHA256SUMS.txt -Encoding ascii
 
       - name: Upload CI build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
