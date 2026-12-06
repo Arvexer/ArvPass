@@ -4,6 +4,10 @@
 
 [![CI](https://github.com/Arvexer/ArvPass/actions/workflows/ci.yml/badge.svg)](https://github.com/Arvexer/ArvPass/actions/workflows/ci.yml)
 [![Release](https://github.com/Arvexer/ArvPass/actions/workflows/release.yml/badge.svg)](https://github.com/Arvexer/ArvPass/actions/workflows/release.yml)
+![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%28x64%29%20%7C%20Web-0078D6?style=flat-square&logo=windows&logoColor=white)
+![Stack](https://img.shields.io/badge/Stack-.NET%209%20%C2%B7%20WebView2-512BD4?style=flat-square&logo=dotnet&logoColor=white)
+![L10n](https://img.shields.io/badge/L10n-EN%20%7C%20RU%20%7C%20UA-7B2CBF?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2EA44F?style=flat-square)](LICENSE)
 
 An offline, cryptographically secure password generator packaged as a self-contained local HTML file ([index.html](index.html)) and a lightweight Windows desktop application built on .NET 9 WinForms + WebView2. Prebuilt binaries and checksums are available on [GitHub Releases](https://github.com/Arvexer/ArvPass/releases/latest).
 
