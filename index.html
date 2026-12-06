@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none';" />
+  <title>ArvPass — Secure Password Generator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233b82f6'/%3E%3Cstop offset='0.5' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M32 5C41 8.5 48.5 10 54.5 11C55.5 29.5 52 46 32 59C12 46 8.5 29.5 9.5 11C15.5 10 23 8.5 32 5Z' fill='url(%23g)' stroke='%23bfdbfe' stroke-opacity='0.6' stroke-width='1.5'/%3E%3Ccircle cx='32' cy='24' r='7.5' fill='%23ffffff'/%3E%3Crect x='29.2' y='29.5' width='5.6' height='17' rx='1.5' fill='%23ffffff'/%3E%3Crect x='33.5' y='37' width='6' height='3.8' rx='1' fill='%23ffffff'/%3E%3Crect x='33.5' y='42.8' width='7.5' height='3.8' rx='1' fill='%23ffffff'/%3E%3Ccircle cx='32' cy='24' r='3' fill='%232563eb'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --surface: #f0f2f7;
+      --border: #dfe3ec;
+      --text: #181c25;
+      --muted: #5d6679;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-text: #ffffff;
+      --digit: #2563eb;
+      --symbol: #b45309;
+      --error: #dc2626;
+      --warning: #d97706;
+      --good: #2563eb;
+      --success: #16a34a;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f1218;
+        --card: #161b24;
+        --surface: #1d2430;
+        --border: #2a3242;
+        --text: #eef1f7;
+        --muted: #9aa4b8;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-text: #ffffff;
+        --digit: #60a5fa;
+        --symbol: #fbbf24;
+        --error: #f87171;
+        --warning: #fbbf24;
+        --good: #60a5fa;
+        --success: #4ade80;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0f1218;
+      --card: #161b24;
+      --surface: #1d2430;
+      --border: #2a3242;
+      --text: #eef1f7;
+      --muted: #9aa4b8;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-text: #ffffff;
+      --digit: #60a5fa;
+      --symbol: #fbbf24;
+      --error: #f87171;
+      --warning: #fbbf24;
+      --good: #60a5fa;
+      --success: #4ade80;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      overflow-x: clip;
+      overflow-y: auto;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: clamp(10px, 2.2vh, 20px) clamp(10px, 2.5vw, 16px);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      line-height: 1.45;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 680px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.6vh, 14px);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap {
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+
+    .title-line {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .version-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 7px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .title-wrap p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .lang-btn:hover {
+      color: var(--text);
+    }
+
+    .lang-btn.active {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .icon-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .tab-panel {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.6vh, 14px);
+      min-width: 0;
+    }
+
+    .about-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .about-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .about-kv {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      font-size: 13px;
+    }
+
+    .about-k {
+      color: var(--muted);
+      min-width: 56px;
+    }
+
+    .accent-author {
+      font-weight: 700;
+      color: #0d9488;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .accent-author {
+        color: #2dd4bf;
+      }
+    }
+
+    :root[data-theme="dark"] .accent-author {
+      color: #2dd4bf;
+    }
+
+    .mono-link {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+
+    .about-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .kofi-heart {
+      color: #f43f5e;
+      margin-right: 4px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(22, 163, 74, 0.12);
+      border: 1px solid rgba(22, 163, 74, 0.35);
+      color: var(--success);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      flex-shrink: 0;
+    }
+
+    .about-note {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .notices-details {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 8px 10px;
+    }
+
+    .notices-details summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .notices-details summary:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .notices-pre {
+      margin: 8px 0 0;
+      padding: 8px;
+      border-radius: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--muted);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: clamp(12px, 2vh, 16px);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(9px, 1.5vh, 13px);
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s, background-color 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover { opacity: 0.9; }
+
+    .btn:focus-visible,
+    .lang-btn:focus-visible,
+    .length-row input[type="range"]:focus-visible,
+    .check-label input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      opacity: 1;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+    }
+
+    .batch-btn {
+      margin-left: auto;
+    }
+
+    .output-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      min-width: 0;
+    }
+
+    .password-box {
+      flex: 1;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+      user-select: all;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .btn-mask {
+      min-width: 84px;
+    }
+
+    .btn-copy {
+      min-width: 118px;
+    }
+
+    .strength-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      font-size: 13px;
+    }
+
+    .bar-track {
+      flex: 1 1 120px;
+      min-width: 80px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .clip-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .clip-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    #clip-status {
+      overflow-wrap: anywhere;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--success);
+    }
+
+    .length-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      min-width: 0;
+    }
+
+    .length-row input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .length-badge {
+      min-width: 34px;
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+    }
+
+    .checks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+      gap: 8px 14px;
+      font-size: 13px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-label input {
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .muted { color: var(--muted); }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .list-pw {
+      flex: 1 1 180px;
+      min-width: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+
+    .list-item .btn {
+      flex-shrink: 0;
+    }
+
+    .shortcut-hint {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 620px) {
+      .output-row { flex-direction: column; }
+      .actions { width: 100%; justify-content: flex-end; }
+      .actions .btn { flex: 1 1 auto; min-width: 0; }
+    }
+
+    @media (max-width: 480px) {
+      .batch-btn { margin-left: 0; }
+      .shortcut-hint { text-align: left; }
+      .password-box {
+        font-size: 16px;
+        min-height: 44px;
+        padding: 8px 12px;
+      }
+    }
+
+    @media (max-height: 600px) {
+      .title-wrap h1 { font-size: 18px; }
+      .title-wrap p { font-size: 12px; }
+      .password-box {
+        min-height: 42px;
+        font-size: 16px;
+        padding: 8px 12px;
+      }
+      .checks { gap: 6px 12px; }
+      .clip-strip { padding: 5px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="title-wrap">
+        <div class="title-line">
+          <h1 data-i18n="heading">ArvPass</h1>
+          <span id="app-version" class="version-pill">v1.2.0</span>
+        </div>
+        <p id="subtitle-text" data-i18n="subtitleWeb">Password Generator · Web Crypto API — never leaves your browser</p>
+      </div>
+      <div class="header-controls">
+        <label id="capture-wrap" class="check-label hidden" style="font-size:12px;" title="Hides window content from screenshots and screen recording in Windows (recommended OFF during games with anti-cheat)">
+          <input id="opt-capture-shield" type="checkbox" />
+          <span data-i18n="captureShield">Screenshot shield</span>
+        </label>
+        <div class="lang-switch" role="group" aria-label="Interface language">
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="ru" aria-pressed="false">RU</button>
+          <button type="button" class="lang-btn" data-lang="uk" aria-pressed="false">UA</button>
+        </div>
+        <button id="theme-btn" type="button" class="btn btn-sm" aria-label="Toggle theme">Dark theme</button>
+        <button id="about-btn" type="button" class="btn btn-sm icon-btn" aria-pressed="false" aria-label="About" title="About">i</button>
+      </div>
+    </header>
+
+    <div id="panel-generator" class="tab-panel">
+      <section class="card">
+        <div class="presets">
+          <button type="button" class="btn btn-sm preset-btn" data-preset="balance" data-i18n="presetBalance">16 · Balanced</button>
+          <button type="button" class="btn btn-sm preset-btn" data-preset="max" data-i18n="presetMax">24 · Max</button>
+          <button type="button" class="btn btn-sm preset-btn" data-preset="readable" data-i18n="presetReadable">12 · Readable</button>
+          <button type="button" class="btn btn-sm preset-btn" data-preset="pin" data-i18n="presetPin">6 · PIN</button>
+          <button id="batch-btn" type="button" class="btn btn-sm batch-btn" data-i18n="batchBtn">5 more options</button>
+        </div>
+
+        <div class="output-row">
+          <div id="password-display" class="password-box"></div>
+          <div class="actions">
+            <button id="mask-btn" type="button" class="btn btn-mask" data-i18n="maskHide">Hide</button>
+            <button id="regen-btn" type="button" class="btn" data-i18n="regen">Regenerate</button>
+            <button id="copy-btn" type="button" class="btn btn-primary btn-copy" data-i18n="copy">Copy</button>
+          </div>
+        </div>
+
+        <div class="strength-row">
+          <div class="bar-track">
+            <div id="strength-bar" class="bar-fill"></div>
+          </div>
+          <span id="strength-label" style="font-weight:600;">—</span>
+          <span id="entropy-bits" class="muted tabular">0 bits</span>
+        </div>
+
+        <div id="clip-strip" class="clip-strip hidden">
+          <div class="clip-left">
+            <span id="clip-badge" class="badge hidden" data-i18n="clipBadge">Protected from Win+V</span>
+            <span id="clip-status" class="muted tabular"></span>
+          </div>
+          <button id="clear-clip-btn" type="button" class="btn btn-sm hidden" data-i18n="clearClip">Clear clipboard</button>
+        </div>
+
+        <div class="length-row">
+          <label for="length-range" class="muted" data-i18n="lengthLabel">Length</label>
+          <input id="length-range" type="range" min="4" max="64" value="16" />
+          <span id="length-val" class="length-badge tabular">16</span>
+        </div>
+
+        <div class="checks">
+          <label class="check-label"><input id="opt-upper" type="checkbox" checked /> <span data-i18n="optUpper">Uppercase (A-Z)</span></label>
+          <label class="check-label"><input id="opt-lower" type="checkbox" checked /> <span data-i18n="optLower">Lowercase (a-z)</span></label>
+          <label class="check-label"><input id="opt-digits" type="checkbox" checked /> <span data-i18n="optDigits">Digits (0-9)</span></label>
+          <label class="check-label"><input id="opt-symbols" type="checkbox" checked /> <span data-i18n="optSymbols">Symbols (!@#…)</span></label>
+          <label class="check-label muted"><input id="opt-no-ambiguous" type="checkbox" /> <span data-i18n="optNoAmbiguous">No ambiguous (0O1lI|)</span></label>
+        </div>
+
+        <div class="shortcut-hint" data-i18n="shortcutHint">Hotkeys: R — new · C — copy · H — hide/show</div>
+      </section>
+
+      <section id="batch-card" class="card hidden">
+        <div class="section-head">
+          <span data-i18n="batchTitle">Batch of 5 options</span>
+          <button id="hide-batch-btn" type="button" class="btn btn-sm" data-i18n="hideBatch">Hide</button>
+        </div>
+        <div id="batch-list" class="list"></div>
+      </section>
+
+      <section id="history-card" class="card hidden">
+        <div class="section-head">
+          <span data-i18n="historyTitle">Session history</span>
+          <button id="clear-history-btn" type="button" class="btn btn-sm" data-i18n="clearHistory">Clear</button>
+        </div>
+        <div id="history-list" class="list"></div>
+      </section>
+    </div>
+
+    <div id="panel-about" class="tab-panel hidden">
+      <section class="card">
+        <div class="about-head">
+          <h2 class="about-title" data-i18n="aboutAuthorTitle">Author &amp; Contacts</h2>
+          <button id="about-back-btn" type="button" class="btn btn-sm" data-i18n="aboutBack">← Back</button>
+        </div>
+        <div class="about-kv">
+          <span class="about-k" data-i18n="aboutAuthorLabel">Author:</span>
+          <span class="accent-author">Arvexer</span>
+        </div>
+        <div class="about-kv">
+          <span class="about-k" data-i18n="aboutGithubLabel">GitHub:</span>
+          <span class="mono-link">https://github.com/Arvexer/ArvPass</span>
+        </div>
+        <div class="about-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-external="github" data-i18n="aboutOpenGithub">Open GitHub</button>
+          <button type="button" class="btn btn-sm" data-external="releases" data-i18n="aboutReleases">Releases</button>
+          <button type="button" class="btn btn-sm" data-external="issues" data-i18n="aboutReportIssue">Report Issue</button>
+        </div>
+        <div class="about-kv">
+          <span class="about-k" data-i18n="aboutEmailLabel">E-mail:</span>
+          <span class="mono-link">arvexer.dev@proton.me</span>
+        </div>
+        <div class="about-actions">
+          <button type="button" class="btn btn-sm" data-external="email" data-i18n="aboutSendEmail">Send E-mail</button>
+          <button id="copy-email-btn" type="button" class="btn btn-sm" data-i18n="aboutCopyEmail">Copy E-mail</button>
+          <button type="button" class="btn btn-sm" data-external="kofi"><span class="kofi-heart" aria-hidden="true">♥</span><span data-i18n="aboutSupportKofi">Support (Ko-fi)</span></button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="about-title" data-i18n="aboutUpdatesTitle">App Updates</h2>
+        <div class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="about-version-pill">Current version (v1.2.0)</span>
+        </div>
+        <div class="about-actions">
+          <button type="button" class="btn btn-sm" data-external="releases" data-i18n="aboutCheckUpdates">Check for Updates</button>
+        </div>
+        <p class="about-note" data-i18n="aboutUpdatesNote">For compatibility with anti-cheats and antivirus software, the binary contains no networking libraries — this button safely opens GitHub Releases in your browser.</p>
+      </section>
+
+      <section class="card">
+        <h2 class="about-title" data-i18n="aboutLicenseTitle">License &amp; Third-Party Notices</h2>
+        <p class="about-note" data-i18n="aboutLicenseSummary">ArvPass source code is licensed under the MIT License (Copyright © 2026 Arvexer). Windows desktop builds distribute Microsoft.Web.WebView2 (BSD-3-Clause).</p>
+        <details class="notices-details">
+          <summary data-i18n="aboutNoticesToggle">View MIT License &amp; THIRD_PARTY_NOTICES</summary>
+          <pre class="notices-pre">MIT License — ArvPass
+Copyright (c) 2026 Arvexer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+------------------------------------------------------------------------
+THIRD_PARTY_NOTICES:
+
+1. Microsoft.Web.WebView2 (WebView2Loader.dll / Microsoft.Web.WebView2.*.dll)
+   License: BSD-3-Clause
+   Copyright (C) Microsoft Corporation. All rights reserved.
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are met:
+   * Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+   * The name of Microsoft Corporation, or the names of its contributors may not
+     be used to endorse or promote products derived from this software without
+     specific prior written permission.
+
+2. .NET Runtime (included only in -SelfContained builds)
+   License: MIT License — Copyright (c) .NET Foundation and Contributors</pre>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const CHARSETS = {
+        upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        lower: "abcdefghijklmnopqrstuvwxyz",
+        digits: "0123456789",
+        symbols: "!@#$%^&*()-_=+[]{}|;:,.<>?"
+      };
+      const AMBIGUOUS_RE = /[0Oo1lI|]/g;
+      const LANG_STORAGE_KEY = "arvpass_lang";
+      const AUTHOR_EMAIL = "arvexer.dev@proton.me";
+      const EXTERNAL_URLS = {
+        github: "https://github.com/Arvexer/ArvPass",
+        releases: "https://github.com/Arvexer/ArvPass/releases",
+        issues: "https://github.com/Arvexer/ArvPass/issues",
+        email: "mailto:arvexer.dev@proton.me",
+        kofi: "https://ko-fi.com/arvexer"
+      };
+
+      const I18N = {
+        en: {
+          pageTitle: "ArvPass — Secure Password Generator",
+          heading: "ArvPass",
+          subtitleWeb: "Password Generator · Web Crypto API — never leaves your browser",
+          subtitleDesktop: "Password Generator · offline · auto-clearing clipboard",
+          captureShield: "Screenshot shield",
+          captureShieldTitle: "Hides window content from screenshots and screen recording in Windows (recommended OFF during games with anti-cheat)",
+          themeAria: "Toggle theme",
+          themeLight: "Light theme",
+          themeDark: "Dark theme",
+          langAria: "Interface language",
+          aboutBtnTitle: "About",
+          aboutBack: "← Back",
+          presetBalance: "16 · Balanced",
+          presetMax: "24 · Max",
+          presetReadable: "12 · Readable",
+          presetPin: "6 · PIN",
+          batchBtn: "5 more options",
+          maskHide: "Hide",
+          maskShow: "Show",
+          regen: "Regenerate",
+          copy: "Copy",
+          copied: "Copied ✓",
+          bitsUnit: "bits",
+          strengthWeak: "Weak",
+          strengthMedium: "Medium",
+          strengthGood: "Good",
+          strengthStrong: "Strong",
+          clipBadge: "Protected from Win+V",
+          clearClip: "Clear clipboard",
+          clipReady: "Ready to copy",
+          clipCountdown: function (sec) { return "Clipboard auto-clear in " + sec + " s"; },
+          clipCleared: "Clipboard cleared",
+          clipMismatch: "Clipboard changed elsewhere — untouched",
+          clipCopyFailed: "Failed to copy to clipboard",
+          clipClearFailed: "Failed to clear clipboard",
+          clipBlockedManual: "Browser blocked clearing (clear manually)",
+          clipTimerExpired: "Timer expired — clear clipboard when switching tabs",
+          clipManualFallback: "Clear clipboard manually",
+          lengthLabel: "Length",
+          optUpper: "Uppercase (A-Z)",
+          optLower: "Lowercase (a-z)",
+          optDigits: "Digits (0-9)",
+          optSymbols: "Symbols (!@#…)",
+          optNoAmbiguous: "No ambiguous (0O1lI|)",
+          shortcutHint: "Hotkeys: R — new · C — copy · H — hide/show",
+          batchTitle: "Batch of 5 options",
+          hideBatch: "Hide",
+          historyTitle: "Session history",
+          clearHistory: "Clear",
+          cryptoUnavailable: "Web Crypto API is unavailable",
+          aboutAuthorTitle: "Author & Contacts",
+          aboutAuthorLabel: "Author:",
+          aboutGithubLabel: "GitHub:",
+          aboutOpenGithub: "Open GitHub",
+          aboutReleases: "Releases",
+          aboutReportIssue: "Report Issue",
+          aboutEmailLabel: "E-mail:",
+          aboutSendEmail: "Send E-mail",
+          aboutCopyEmail: "Copy E-mail",
+          aboutSupportKofi: "Support (Ko-fi)",
+          aboutUpdatesTitle: "App Updates",
+          aboutCurrentVersion: function (ver) { return "Current version (v" + ver + ")"; },
+          aboutCheckUpdates: "Check for Updates",
+          aboutUpdatesNote: "For compatibility with anti-cheats and antivirus software, the binary contains no networking libraries — this button safely opens GitHub Releases in your browser.",
+          aboutLicenseTitle: "License & Third-Party Notices",
+          aboutLicenseSummary: "ArvPass source code is licensed under the MIT License (Copyright © 2026 Arvexer). Windows desktop builds distribute Microsoft.Web.WebView2 (BSD-3-Clause).",
+          aboutNoticesToggle: "View MIT License & THIRD_PARTY_NOTICES"
+        },
+        ru: {
+          pageTitle: "ArvPass — Безопасный генератор паролей",
+          heading: "ArvPass",
+          subtitleWeb: "Генератор паролей · Web Crypto API — данные не покидают браузер",
+          subtitleDesktop: "Генератор паролей · без сети · очистка буфера по таймеру",
+          captureShield: "Защита от скриншотов",
+          captureShieldTitle: "Скрывает содержимое окна от скриншотов и записи экрана в Windows (рекомендуется выключать во время игр с античитом)",
+          themeAria: "Переключить тему",
+          themeLight: "Светлая тема",
+          themeDark: "Тёмная тема",
+          langAria: "Язык интерфейса",
+          aboutBtnTitle: "О приложении",
+          aboutBack: "← Назад",
+          presetBalance: "16 · Баланс",
+          presetMax: "24 · Макс",
+          presetReadable: "12 · Читаемый",
+          presetPin: "6 · PIN",
+          batchBtn: "Ещё 5 вариантов",
+          maskHide: "Скрыть",
+          maskShow: "Показать",
+          regen: "Обновить",
+          copy: "Копировать",
+          copied: "Скопировано ✓",
+          bitsUnit: "бит",
+          strengthWeak: "Слабый",
+          strengthMedium: "Средний",
+          strengthGood: "Хороший",
+          strengthStrong: "Надёжный",
+          clipBadge: "Буфер защищён от Win+V",
+          clearClip: "Очистить буфер",
+          clipReady: "Готов к копированию",
+          clipCountdown: function (sec) { return "Автоочистка буфера через " + sec + " с"; },
+          clipCleared: "Буфер обмена очищен",
+          clipMismatch: "В буфере уже другой текст — не тронут",
+          clipCopyFailed: "Не удалось скопировать в буфер обмена",
+          clipClearFailed: "Не удалось очистить буфер обмена",
+          clipBlockedManual: "Браузер заблокировал очистку (очистите вручную)",
+          clipTimerExpired: "Таймер истёк — очистите буфер при смене вкладки",
+          clipManualFallback: "Очистите буфер вручную",
+          lengthLabel: "Длина",
+          optUpper: "Заглавные (A-Z)",
+          optLower: "Строчные (a-z)",
+          optDigits: "Цифры (0-9)",
+          optSymbols: "Символы (!@#…)",
+          optNoAmbiguous: "Без похожих (0O1lI|)",
+          shortcutHint: "Клавиши: R — новый · C — копировать · H — скрыть/показать",
+          batchTitle: "Пакет из 5 вариантов",
+          hideBatch: "Скрыть",
+          historyTitle: "История сеанса",
+          clearHistory: "Очистить",
+          cryptoUnavailable: "Web Crypto API недоступен",
+          aboutAuthorTitle: "Автор и контакты",
+          aboutAuthorLabel: "Автор:",
+          aboutGithubLabel: "GitHub:",
+          aboutOpenGithub: "Открыть GitHub",
+          aboutReleases: "Релизы",
+          aboutReportIssue: "Сообщить о проблеме",
+          aboutEmailLabel: "E-mail:",
+          aboutSendEmail: "Написать письмо",
+          aboutCopyEmail: "Копировать e-mail",
+          aboutSupportKofi: "Поддержать (Ko-fi)",
+          aboutUpdatesTitle: "Обновления приложения",
+          aboutCurrentVersion: function (ver) { return "Текущая версия (v" + ver + ")"; },
+          aboutCheckUpdates: "Проверить обновления",
+          aboutUpdatesNote: "Для совместимости с античитами и антивирусами в бинарнике нет сетевых библиотек — кнопка безопасно открывает GitHub Releases в браузере.",
+          aboutLicenseTitle: "Лицензия и сторонние компоненты",
+          aboutLicenseSummary: "Исходный код ArvPass распространяется под лицензией MIT (Copyright © 2026 Arvexer). В десктоп-сборку Windows входит Microsoft.Web.WebView2 (BSD-3-Clause).",
+          aboutNoticesToggle: "Показать лицензию MIT и THIRD_PARTY_NOTICES"
+        },
+        uk: {
+          pageTitle: "ArvPass — Безпечний генератор паролів",
+          heading: "ArvPass",
+          subtitleWeb: "Генератор паролів · Web Crypto API — дані не залишають браузер",
+          subtitleDesktop: "Генератор паролів · без мережі · очищення буфера за таймером",
+          captureShield: "Захист від скріншотів",
+          captureShieldTitle: "Приховує вміст вікна від скріншотів і запису екрана у Windows (рекомендується вимикати під час ігор з античитом)",
+          themeAria: "Перемкнути тему",
+          themeLight: "Світла тема",
+          themeDark: "Темна тема",
+          langAria: "Мова інтерфейсу",
+          aboutBtnTitle: "Про програму",
+          aboutBack: "← Назад",
+          presetBalance: "16 · Баланс",
+          presetMax: "24 · Макс",
+          presetReadable: "12 · Читабельний",
+          presetPin: "6 · PIN",
+          batchBtn: "Ще 5 варіантів",
+          maskHide: "Приховати",
+          maskShow: "Показати",
+          regen: "Оновити",
+          copy: "Копіювати",
+          copied: "Скопійовано ✓",
+          bitsUnit: "біт",
+          strengthWeak: "Слабкий",
+          strengthMedium: "Середній",
+          strengthGood: "Добрий",
+          strengthStrong: "Надійний",
+          clipBadge: "Буфер захищено від Win+V",
+          clearClip: "Очистити буфер",
+          clipReady: "Готовий до копіювання",
+          clipCountdown: function (sec) { return "Автоочищення буфера через " + sec + " с"; },
+          clipCleared: "Буфер обміну очищено",
+          clipMismatch: "У буфері вже інший текст — не змінено",
+          clipCopyFailed: "Не вдалося скопіювати в буфер обміну",
+          clipClearFailed: "Не вдалося очистити буфер обміну",
+          clipBlockedManual: "Браузер заблокував очищення (очистіть вручну)",
+          clipTimerExpired: "Таймер вичерпано — очистіть буфер при зміні вкладки",
+          clipManualFallback: "Очистіть буфер вручну",
+          lengthLabel: "Довжина",
+          optUpper: "Великі (A-Z)",
+          optLower: "Малі (a-z)",
+          optDigits: "Цифри (0-9)",
+          optSymbols: "Символи (!@#…)",
+          optNoAmbiguous: "Без схожих (0O1lI|)",
+          shortcutHint: "Клавіші: R — новий · C — копіювати · H — приховати/показати",
+          batchTitle: "Пакет із 5 варіантів",
+          hideBatch: "Приховати",
+          historyTitle: "Історія сеансу",
+          clearHistory: "Очистити",
+          cryptoUnavailable: "Web Crypto API недоступний",
+          aboutAuthorTitle: "Автор і контакти",
+          aboutAuthorLabel: "Автор:",
+          aboutGithubLabel: "GitHub:",
+          aboutOpenGithub: "Відкрити GitHub",
+          aboutReleases: "Релізи",
+          aboutReportIssue: "Повідомити про проблему",
+          aboutEmailLabel: "E-mail:",
+          aboutSendEmail: "Написати листа",
+          aboutCopyEmail: "Копіювати e-mail",
+          aboutSupportKofi: "Підтримати (Ko-fi)",
+          aboutUpdatesTitle: "Оновлення програми",
+          aboutCurrentVersion: function (ver) { return "Поточна версія (v" + ver + ")"; },
+          aboutCheckUpdates: "Перевірити оновлення",
+          aboutUpdatesNote: "Для сумісності з античитами та антивірусами у бінарнику немає мережевих біблиотек — кнопка безпечно відкриває GitHub Releases у браузері.",
+          aboutLicenseTitle: "Ліцензія та сторонні компоненти",
+          aboutLicenseSummary: "Вихідний код ArvPass поширюється за ліцензією MIT (Copyright © 2026 Arvexer). До десктопної збірки Windows входить Microsoft.Web.WebView2 (BSD-3-Clause).",
+          aboutNoticesToggle: "Показати ліцензію MIT та THIRD_PARTY_NOTICES"
+        }
+      };
+
+      const desktopHost = (window.chrome && window.chrome.webview) ? window.chrome.webview : null;
+
+      const subtitleText = document.getElementById("subtitle-text");
+      const appVersionBadge = document.getElementById("app-version");
+      const aboutVersionPill = document.getElementById("about-version-pill");
+      const captureWrap = document.getElementById("capture-wrap");
+      const optCaptureShield = document.getElementById("opt-capture-shield");
+      const themeBtn = document.getElementById("theme-btn");
+      const aboutBtn = document.getElementById("about-btn");
+      const aboutBackBtn = document.getElementById("about-back-btn");
+      const langSwitch = document.querySelector(".lang-switch");
+      const langBtns = document.querySelectorAll(".lang-btn");
+      const panelGenerator = document.getElementById("panel-generator");
+      const panelAbout = document.getElementById("panel-about");
+      const externalBtns = document.querySelectorAll("[data-external]");
+      const copyEmailBtn = document.getElementById("copy-email-btn");
+      const lengthRange = document.getElementById("length-range");
+      const lengthVal = document.getElementById("length-val");
+      const optUpper = document.getElementById("opt-upper");
+      const optLower = document.getElementById("opt-lower");
+      const optDigits = document.getElementById("opt-digits");
+      const optSymbols = document.getElementById("opt-symbols");
+      const optNoAmbiguous = document.getElementById("opt-no-ambiguous");
+      const passwordDisplay = document.getElementById("password-display");
+      const maskBtn = document.getElementById("mask-btn");
+      const regenBtn = document.getElementById("regen-btn");
+      const copyBtn = document.getElementById("copy-btn");
+      const strengthBar = document.getElementById("strength-bar");
+      const strengthLabel = document.getElementById("strength-label");
+      const entropyBits = document.getElementById("entropy-bits");
+      const clipStrip = document.getElementById("clip-strip");
+      const clipBadge = document.getElementById("clip-badge");
+      const clipStatus = document.getElementById("clip-status");
+      const clearClipBtn = document.getElementById("clear-clip-btn");
+      const batchBtn = document.getElementById("batch-btn");
+      const batchCard = document.getElementById("batch-card");
+      const batchList = document.getElementById("batch-list");
+      const hideBatchBtn = document.getElementById("hide-batch-btn");
+      const historyCard = document.getElementById("history-card");
+      const historyList = document.getElementById("history-list");
+      const clearHistoryBtn = document.getElementById("clear-history-btn");
+      const presetBtns = document.querySelectorAll(".preset-btn");
+
+      const setCheckboxes = [
+        { el: optUpper, key: "upper" },
+        { el: optLower, key: "lower" },
+        { el: optDigits, key: "digits" },
+        { el: optSymbols, key: "symbols" }
+      ];
+
+      let hasExplicitLang = false;
+      let currentLang = detectInitialLang();
+      let currentAppVersion = "1.2.0";
+      let activeTab = "generator";
+      let isDesktopHost = false;
+      let currentPassword = "";
+      let isMasked = false;
+      let isCopyFeedbackActive = false;
+      let isEmailCopyFeedbackActive = false;
+      let history = [];
+      let batchPasswords = [];
+      let copyTimer = null;
+      let emailCopyTimer = null;
+      let localClipInterval = null;
+      let localClipSeconds = 0;
+      let clipState = { kind: null, seconds: 0, showClear: false };
+      let copyRequestSeq = 0;
+      const pendingCopyCallbacks = new Map();
+
+      function normalizeClientLang(lang) {
+        if (lang === "ru" || lang === "uk" || lang === "en") return lang;
+        return "en";
+      }
+
+      function detectInitialLang() {
+        try {
+          const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+          if (saved === "en" || saved === "ru" || saved === "uk") {
+            hasExplicitLang = true;
+            return saved;
+          }
+        } catch (e) {
+          // Ignore storage restrictions (e.g. about:blank in WebView2).
+        }
+        return "en";
+      }
+
+      function t() {
+        return I18N[currentLang] || I18N.en;
+      }
+
+      function renderClipboardState() {
+        if (!clipState.kind) return;
+        const dict = t();
+        let text = "";
+        if (clipState.kind === "ready") {
+          text = dict.clipReady;
+        } else if (clipState.kind === "countdown") {
+          text = dict.clipCountdown(clipState.seconds);
+        } else if (clipState.kind === "cleared") {
+          text = dict.clipCleared;
+        } else if (clipState.kind === "mismatch") {
+          text = dict.clipMismatch;
+        } else if (clipState.kind === "copyFailed") {
+          text = dict.clipCopyFailed;
+        } else if (clipState.kind === "clearFailed") {
+          text = dict.clipClearFailed;
+        } else if (clipState.kind === "blockedManual") {
+          text = dict.clipBlockedManual;
+        } else if (clipState.kind === "timerExpired") {
+          text = dict.clipTimerExpired;
+        } else if (clipState.kind === "manualFallback") {
+          text = dict.clipManualFallback;
+        }
+        clipStrip.classList.remove("hidden");
+        clipStatus.textContent = text;
+        if (clipState.showClear) {
+          clearClipBtn.classList.remove("hidden");
+        } else {
+          clearClipBtn.classList.add("hidden");
+        }
+      }
+
+      function setClipboardState(kind, seconds, showClear) {
+        clipState = { kind: kind, seconds: seconds || 0, showClear: !!showClear };
+        renderClipboardState();
+      }
+
+      function applyLanguage(lang, notifyHost) {
+        currentLang = normalizeClientLang(lang);
+        const dict = t();
+
+        document.documentElement.lang = currentLang;
+        document.title = dict.pageTitle;
+
+        const i18nNodes = document.querySelectorAll("[data-i18n]");
+        i18nNodes.forEach(function (el) {
+          const key = el.getAttribute("data-i18n");
+          if (key && typeof dict[key] === "string") {
+            el.textContent = dict[key];
+          }
+        });
+
+        captureWrap.title = dict.captureShieldTitle;
+        themeBtn.setAttribute("aria-label", dict.themeAria);
+        if (langSwitch) {
+          langSwitch.setAttribute("aria-label", dict.langAria);
+        }
+        if (aboutBtn) {
+          aboutBtn.setAttribute("aria-label", dict.aboutBtnTitle);
+          aboutBtn.title = dict.aboutBtnTitle;
+        }
+
+        langBtns.forEach(function (btn) {
+          const active = btn.dataset.lang === currentLang;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+
+        subtitleText.textContent = isDesktopHost ? dict.subtitleDesktop : dict.subtitleWeb;
+        maskBtn.textContent = isMasked ? dict.maskShow : dict.maskHide;
+        copyBtn.textContent = isCopyFeedbackActive ? dict.copied : dict.copy;
+        if (copyEmailBtn) {
+          copyEmailBtn.textContent = isEmailCopyFeedbackActive ? dict.copied : dict.aboutCopyEmail;
+        }
+        if (aboutVersionPill) {
+          aboutVersionPill.textContent = dict.aboutCurrentVersion(currentAppVersion);
+        }
+
+        updateThemeLabel();
+        updateStrength(parseInt(lengthRange.value, 10), getActiveSets());
+        renderClipboardState();
+        renderBatch();
+        renderHistory();
+
+        if (notifyHost && desktopHost) {
+          desktopHost.postMessage({ type: "setLanguage", lang: currentLang });
+        }
+      }
+
+      langBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const chosen = normalizeClientLang(btn.dataset.lang);
+          hasExplicitLang = true;
+          try {
+            window.localStorage.setItem(LANG_STORAGE_KEY, chosen);
+          } catch (e) {
+            // Ignore storage restrictions.
+          }
+          applyLanguage(chosen, true);
+        });
+      });
+
+      function switchView(nextView) {
+        activeTab = nextView === "about" ? "about" : "generator";
+        const isAbout = activeTab === "about";
+        if (aboutBtn) {
+          aboutBtn.classList.toggle("active", isAbout);
+          aboutBtn.setAttribute("aria-pressed", isAbout ? "true" : "false");
+        }
+        if (panelGenerator && panelAbout) {
+          panelGenerator.classList.toggle("hidden", isAbout);
+          panelAbout.classList.toggle("hidden", !isAbout);
+        }
+      }
+
+      if (aboutBtn) {
+        aboutBtn.addEventListener("click", function () {
+          switchView(activeTab === "about" ? "generator" : "about");
+        });
+      }
+
+      if (aboutBackBtn) {
+        aboutBackBtn.addEventListener("click", function () {
+          switchView("generator");
+        });
+      }
+
+      function openExternalTarget(targetKey) {
+        const url = EXTERNAL_URLS[targetKey];
+        if (!url) return;
+        if (desktopHost) {
+          desktopHost.postMessage({ type: "openExternal", target: targetKey });
+          return;
+        }
+        if (targetKey === "email") {
+          window.location.href = url;
+        } else {
+          window.open(url, "_blank", "noopener,noreferrer");
+        }
+      }
+
+      externalBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          openExternalTarget(btn.dataset.external);
+        });
+      });
+
+      function copyPublicText(text, onSuccess) {
+        if (desktopHost) {
+          copyRequestSeq += 1;
+          const requestId = copyRequestSeq;
+          if (pendingCopyCallbacks.size > 32) {
+            const oldestKey = pendingCopyCallbacks.keys().next().value;
+            pendingCopyCallbacks.delete(oldestKey);
+          }
+          pendingCopyCallbacks.set(requestId, onSuccess);
+          desktopHost.postMessage({ type: "copyPublic", text: text, requestId: requestId });
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onSuccess).catch(function () {
+            fallbackCopyPublic(text, onSuccess);
+          });
+        } else {
+          fallbackCopyPublic(text, onSuccess);
+        }
+      }
+
+      function fallbackCopyPublic(text, onSuccess) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          if (document.execCommand("copy")) {
+            onSuccess();
+          }
+        } finally {
+          ta.value = "";
+          document.body.removeChild(ta);
+        }
+      }
+
+      if (copyEmailBtn) {
+        copyEmailBtn.addEventListener("click", function () {
+          copyPublicText(AUTHOR_EMAIL, function () {
+            isEmailCopyFeedbackActive = true;
+            copyEmailBtn.textContent = t().copied;
+            if (emailCopyTimer) clearTimeout(emailCopyTimer);
+            emailCopyTimer = setTimeout(function () {
+              isEmailCopyFeedbackActive = false;
+              copyEmailBtn.textContent = t().aboutCopyEmail;
+            }, 1500);
+          });
+        });
+      }
+
+      function updateThemeLabel() {
+        const dict = t();
+        const current = document.documentElement.getAttribute("data-theme");
+        if (current === "dark") {
+          themeBtn.textContent = dict.themeLight;
+        } else if (current === "light") {
+          themeBtn.textContent = dict.themeDark;
+        } else {
+          const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          themeBtn.textContent = isDark ? dict.themeLight : dict.themeDark;
+        }
+      }
+
+      themeBtn.addEventListener("click", function () {
+        const current = document.documentElement.getAttribute("data-theme");
+        let next;
+        if (current === "dark") {
+          next = "light";
+        } else if (current === "light") {
+          next = "dark";
+        } else {
+          const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          next = isDark ? "light" : "dark";
+        }
+        document.documentElement.setAttribute("data-theme", next);
+        updateThemeLabel();
+        if (desktopHost) {
+          desktopHost.postMessage({ type: "setTheme", theme: next });
+        }
+      });
+
+      function secureRandomInt(max) {
+        if (!window.crypto || typeof window.crypto.getRandomValues !== "function") {
+          throw new Error(t().cryptoUnavailable);
+        }
+        if (max <= 1) return 0;
+        const limit = Math.floor(0x100000000 / max) * max;
+        const buf = new Uint32Array(1);
+        let r;
+        do {
+          window.crypto.getRandomValues(buf);
+          r = buf[0];
+        } while (r >= limit);
+        return r % max;
+      }
+
+      function getActiveSets() {
+        const excludeAmbiguous = optNoAmbiguous.checked;
+        const active = [];
+        for (const item of setCheckboxes) {
+          if (item.el.checked) {
+            let chars = CHARSETS[item.key];
+            if (excludeAmbiguous) {
+              chars = chars.replace(AMBIGUOUS_RE, "");
+            }
+            if (chars.length > 0) active.push(chars);
+          }
+        }
+        return active;
+      }
+
+      function buildPassword(length, activeSets) {
+        const pool = activeSets.join("");
+        const poolLen = pool.length;
+        const k = activeSets.length;
+        const charClassMask = new Uint8Array(poolLen);
+        let offset = 0;
+        for (let s = 0; s < k; s++) {
+          const bit = 1 << s;
+          const setLen = activeSets[s].length;
+          for (let j = 0; j < setLen; j++) {
+            charClassMask[offset + j] = bit;
+          }
+          offset += setLen;
+        }
+
+        const targetMask = (k > 1 && length >= k) ? ((1 << k) - 1) : 0;
+        const chars = new Array(length);
+
+        while (true) {
+          let seenMask = 0;
+          for (let i = 0; i < length; i++) {
+            const idx = secureRandomInt(poolLen);
+            chars[i] = pool[idx];
+            seenMask |= charClassMask[idx];
+          }
+          if (targetMask === 0 || seenMask === targetMask) {
+            break;
+          }
+        }
+
+        return chars.join("");
+      }
+
+      function exactEntropyBits(length, activeSets) {
+        let totalPool = 0;
+        for (let i = 0; i < activeSets.length; i++) {
+          totalPool += activeSets[i].length;
+        }
+        if (totalPool <= 1 || length <= 0) return 0;
+
+        const k = activeSets.length;
+        if (k === 1 || length < k) {
+          return length * Math.log2(totalPool);
+        }
+
+        const totalSubsets = 1 << k;
+        let prob = 0;
+        for (let mask = 0; mask < totalSubsets; mask++) {
+          let excluded = 0;
+          let pop = 0;
+          for (let i = 0; i < k; i++) {
+            if (mask & (1 << i)) {
+              excluded += activeSets[i].length;
+              pop++;
+            }
+          }
+          const ratio = (totalPool - excluded) / totalPool;
+          const term = ratio <= 0 ? 0 : Math.pow(ratio, length);
+          prob += (pop % 2 === 0 ? 1 : -1) * term;
+        }
+        if (prob <= 0) return length * Math.log2(totalPool);
+        return length * Math.log2(totalPool) + Math.log2(prob);
+      }
+
+      function renderColoredPassword(target, pw) {
+        target.textContent = "";
+        if (isMasked) {
+          target.textContent = "••••••••••••";
+          return;
+        }
+        for (const ch of pw) {
+          const span = document.createElement("span");
+          span.textContent = ch;
+          if (ch >= "0" && ch <= "9") {
+            span.style.color = "var(--digit)";
+          } else if ((ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z")) {
+            span.style.color = "var(--text)";
+          } else {
+            span.style.color = "var(--symbol)";
+          }
+          target.appendChild(span);
+        }
+      }
+
+      function updateStrength(length, activeSets) {
+        const dict = t();
+        const bits = Math.round(exactEntropyBits(length, activeSets));
+        entropyBits.textContent = bits + " " + dict.bitsUnit;
+
+        let label, colorVar, pct;
+        if (bits < 40) {
+          label = dict.strengthWeak;
+          colorVar = "var(--error)";
+          pct = "25%";
+        } else if (bits < 60) {
+          label = dict.strengthMedium;
+          colorVar = "var(--warning)";
+          pct = "50%";
+        } else if (bits < 80) {
+          label = dict.strengthGood;
+          colorVar = "var(--good)";
+          pct = "75%";
+        } else {
+          label = dict.strengthStrong;
+          colorVar = "var(--success)";
+          pct = "100%";
+        }
+
+        strengthBar.style.width = pct;
+        strengthBar.style.backgroundColor = colorVar;
+        strengthLabel.textContent = label;
+        strengthLabel.style.color = colorVar;
+      }
+
+      function startLocalClipboardCountdown() {
+        if (localClipInterval) clearInterval(localClipInterval);
+        localClipSeconds = 30;
+        setClipboardState("countdown", localClipSeconds, true);
+        localClipInterval = setInterval(function () {
+          localClipSeconds -= 1;
+          if (localClipSeconds > 0) {
+            setClipboardState("countdown", localClipSeconds, true);
+          } else {
+            clearInterval(localClipInterval);
+            localClipInterval = null;
+            clearBrowserClipboard(false);
+          }
+        }, 1000);
+      }
+
+      function clearBrowserClipboard(manual) {
+        if (localClipInterval) {
+          clearInterval(localClipInterval);
+          localClipInterval = null;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText("").then(function () {
+            setClipboardState("cleared", 0, false);
+          }).catch(function () {
+            setClipboardState(manual ? "blockedManual" : "timerExpired", 0, false);
+          });
+        } else {
+          setClipboardState("manualFallback", 0, false);
+        }
+      }
+
+      function copyText(text, onSuccess) {
+        if (desktopHost) {
+          copyRequestSeq += 1;
+          const requestId = copyRequestSeq;
+          if (pendingCopyCallbacks.size > 32) {
+            const oldestKey = pendingCopyCallbacks.keys().next().value;
+            pendingCopyCallbacks.delete(oldestKey);
+          }
+          pendingCopyCallbacks.set(requestId, onSuccess);
+          desktopHost.postMessage({ type: "copy", text: text, requestId: requestId });
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            onSuccess();
+            startLocalClipboardCountdown();
+          }).catch(function () {
+            fallbackCopy(text, onSuccess);
+          });
+        } else {
+          fallbackCopy(text, onSuccess);
+        }
+      }
+
+      function fallbackCopy(text, onSuccess) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          if (document.execCommand("copy")) {
+            onSuccess();
+            startLocalClipboardCountdown();
+          }
+        } finally {
+          ta.value = "";
+          document.body.removeChild(ta);
+        }
+      }
+
+      function createPasswordListItem(pw) {
+        const row = document.createElement("div");
+        row.className = "list-item";
+
+        const code = document.createElement("span");
+        code.className = "list-pw";
+        renderColoredPassword(code, pw);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-sm";
+        btn.textContent = t().copy;
+        let itemCopyTimer = null;
+        btn.addEventListener("click", function () {
+          copyText(pw, function () {
+            btn.textContent = t().copied;
+            if (itemCopyTimer) clearTimeout(itemCopyTimer);
+            itemCopyTimer = setTimeout(function () {
+              itemCopyTimer = null;
+              btn.textContent = t().copy;
+            }, 1200);
+          });
+        });
+
+        row.appendChild(code);
+        row.appendChild(btn);
+        return row;
+      }
+
+      function renderBatch() {
+        if (batchPasswords.length === 0) {
+          batchCard.classList.add("hidden");
+          batchList.textContent = "";
+          return;
+        }
+        batchCard.classList.remove("hidden");
+        batchList.textContent = "";
+        batchPasswords.forEach(function (pw) {
+          batchList.appendChild(createPasswordListItem(pw));
+        });
+      }
+
+      function renderHistory() {
+        if (history.length === 0) {
+          historyCard.classList.add("hidden");
+          historyList.textContent = "";
+          return;
+        }
+        historyCard.classList.remove("hidden");
+        historyList.textContent = "";
+        history.forEach(function (pw) {
+          historyList.appendChild(createPasswordListItem(pw));
+        });
+      }
+
+      function generate(recordHistory) {
+        const length = parseInt(lengthRange.value, 10);
+        lengthVal.textContent = String(length);
+        const activeSets = getActiveSets();
+        if (activeSets.length === 0) return;
+
+        if (recordHistory && currentPassword && history[0] !== currentPassword) {
+          history.unshift(currentPassword);
+          if (history.length > 10) history.pop();
+          renderHistory();
+        }
+
+        currentPassword = buildPassword(length, activeSets);
+        renderColoredPassword(passwordDisplay, currentPassword);
+        updateStrength(length, activeSets);
+      }
+
+      function toggleMask() {
+        isMasked = !isMasked;
+        maskBtn.textContent = isMasked ? t().maskShow : t().maskHide;
+        renderColoredPassword(passwordDisplay, currentPassword);
+        renderBatch();
+        renderHistory();
+      }
+
+      function triggerCopy() {
+        if (!currentPassword) return;
+        copyText(currentPassword, function () {
+          isCopyFeedbackActive = true;
+          copyBtn.textContent = t().copied;
+          if (copyTimer) clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () {
+            isCopyFeedbackActive = false;
+            copyBtn.textContent = t().copy;
+          }, 1500);
+        });
+      }
+
+      setCheckboxes.forEach(function (item) {
+        item.el.addEventListener("change", function () {
+          const checkedCount = setCheckboxes.filter(function (c) { return c.el.checked; }).length;
+          if (checkedCount === 0) {
+            item.el.checked = true;
+            return;
+          }
+          generate(true);
+        });
+      });
+
+      optNoAmbiguous.addEventListener("change", function () { generate(true); });
+      lengthRange.addEventListener("input", function () { generate(false); });
+      maskBtn.addEventListener("click", toggleMask);
+      regenBtn.addEventListener("click", function () { generate(true); });
+      copyBtn.addEventListener("click", triggerCopy);
+
+      clearClipBtn.addEventListener("click", function () {
+        if (desktopHost) {
+          desktopHost.postMessage({ type: "clearClipboard" });
+        } else {
+          clearBrowserClipboard(true);
+        }
+      });
+
+      batchBtn.addEventListener("click", function () {
+        const length = parseInt(lengthRange.value, 10);
+        const activeSets = getActiveSets();
+        if (activeSets.length === 0) return;
+        batchPasswords = [];
+        for (let i = 0; i < 5; i++) {
+          batchPasswords.push(buildPassword(length, activeSets));
+        }
+        renderBatch();
+      });
+
+      hideBatchBtn.addEventListener("click", function () {
+        batchPasswords = [];
+        renderBatch();
+      });
+
+      clearHistoryBtn.addEventListener("click", function () {
+        history = [];
+        renderHistory();
+      });
+
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const p = btn.dataset.preset;
+          if (p === "balance") {
+            lengthRange.value = 16;
+            optUpper.checked = true;
+            optLower.checked = true;
+            optDigits.checked = true;
+            optSymbols.checked = true;
+            optNoAmbiguous.checked = false;
+          } else if (p === "max") {
+            lengthRange.value = 24;
+            optUpper.checked = true;
+            optLower.checked = true;
+            optDigits.checked = true;
+            optSymbols.checked = true;
+            optNoAmbiguous.checked = false;
+          } else if (p === "readable") {
+            lengthRange.value = 12;
+            optUpper.checked = true;
+            optLower.checked = true;
+            optDigits.checked = true;
+            optSymbols.checked = false;
+            optNoAmbiguous.checked = true;
+          } else if (p === "pin") {
+            lengthRange.value = 6;
+            optUpper.checked = false;
+            optLower.checked = false;
+            optDigits.checked = true;
+            optSymbols.checked = false;
+            optNoAmbiguous.checked = false;
+          }
+          generate(true);
+        });
+      });
+
+      function isTextEntryElement(el) {
+        if (!el) return false;
+        if (el.isContentEditable) return true;
+        const tag = (el.tagName || "").toUpperCase();
+        if (tag === "TEXTAREA" || tag === "SELECT") return true;
+        if (tag !== "INPUT") return false;
+        const type = (el.type || "text").toLowerCase();
+        return type !== "range" && type !== "checkbox" && type !== "radio" && type !== "button" && type !== "submit" && type !== "reset";
+      }
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && activeTab === "about") {
+          e.preventDefault();
+          switchView("generator");
+          return;
+        }
+        if (activeTab !== "generator" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (isTextEntryElement(document.activeElement)) return;
+        const k = e.key.toLowerCase();
+        const code = e.code || "";
+        if (code === "KeyR" || k === "r" || k === "к") {
+          e.preventDefault();
+          generate(true);
+        } else if (code === "KeyC" || k === "c" || k === "с") {
+          e.preventDefault();
+          triggerCopy();
+        } else if (code === "KeyH" || k === "h" || k === "р") {
+          e.preventDefault();
+          toggleMask();
+        }
+      });
+
+      if (desktopHost) {
+        desktopHost.addEventListener("message", function (event) {
+          const msg = event.data;
+          if (!msg || typeof msg !== "object") return;
+          if (msg.type === "hostInfo") {
+            isDesktopHost = true;
+            if (typeof msg.appVersion === "string" && msg.appVersion.length > 0) {
+              currentAppVersion = msg.appVersion;
+              if (appVersionBadge) {
+                appVersionBadge.textContent = "v" + currentAppVersion;
+              }
+              if (aboutVersionPill) {
+                aboutVersionPill.textContent = t().aboutCurrentVersion(currentAppVersion);
+              }
+            }
+            if (!hasExplicitLang && (msg.systemLang === "en" || msg.systemLang === "ru" || msg.systemLang === "uk")) {
+              applyLanguage(msg.systemLang, false);
+            } else {
+              subtitleText.textContent = t().subtitleDesktop;
+            }
+            clipBadge.classList.remove("hidden");
+            setClipboardState("ready", 0, false);
+            if (msg.captureProtectionSupported) {
+              captureWrap.classList.remove("hidden");
+            }
+          } else if (msg.type === "copyResult") {
+            const cb = pendingCopyCallbacks.get(msg.requestId);
+            pendingCopyCallbacks.delete(msg.requestId);
+            if (msg.ok && typeof cb === "function") {
+              cb();
+            }
+          } else if (msg.type === "clipboardState") {
+            if (msg.failed) {
+              if (msg.op === "copy") {
+                setClipboardState("copyFailed", msg.secondsLeft || 0, (msg.secondsLeft || 0) > 0);
+              } else {
+                setClipboardState("clearFailed", 0, msg.secondsLeft > 0);
+              }
+            } else if (msg.secondsLeft > 0) {
+              setClipboardState("countdown", msg.secondsLeft, true);
+            } else if (msg.skippedMismatch) {
+              setClipboardState("mismatch", 0, false);
+            } else if (msg.cleared) {
+              setClipboardState("cleared", 0, false);
+            }
+          } else if (msg.type === "captureProtectionState") {
+            optCaptureShield.checked = !!msg.enabled;
+          }
+        });
+
+        optCaptureShield.addEventListener("change", function () {
+          desktopHost.postMessage({
+            type: "setCaptureProtection",
+            enabled: optCaptureShield.checked
+          });
+        });
+
+        desktopHost.postMessage({ type: "ready" });
+      }
+
+      applyLanguage(currentLang, hasExplicitLang);
+      generate(false);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+desktop/bin/
+desktop/obj/
+dist/
+dist-standalone/
+.vs/
+*.user
+*.md
+!README.md
+!README.ru.md
+!SECURITY.md

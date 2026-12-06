@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build, Self-Test & Safety Checks (win-x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Build compact distribution & run self-test
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\build.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\dist\ArvPass.exe --self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build standalone distribution & run self-test
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\build.ps1 -SelfContained
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\dist-standalone\ArvPass.exe --self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify zero PDB symbols in build outputs
+        shell: pwsh
+        run: |
+          $pdbs = Get-ChildItem -Path .\dist, .\dist-standalone, .\desktop\bin -Recurse -Filter *.pdb -ErrorAction SilentlyContinue
+          if ($pdbs) {
+            $pdbs | ForEach-Object { Write-Error "Unexpected PDB file: $($_.FullName)" }
+            exit 1
+          }
+          Write-Host "Zero PDB files in build outputs."
+
+      - name: Run UI, crypto, i18n & static safety tests
+        shell: pwsh
+        run: |
+          node .\tests\verify-ui.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Check PNG screenshots have zero metadata chunks
+        shell: pwsh
+        run: |
+          $allowed = @('IHDR', 'PLTE', 'tRNS', 'IDAT', 'IEND')
+          Get-ChildItem .\docs\screenshots\*.png | ForEach-Object {
+            $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
+            $pos = 8
+            while ($pos -lt $bytes.Length) {
+              $len = ([uint32]$bytes[$pos] -shl 24) -bor ([uint32]$bytes[$pos + 1] -shl 16) -bor ([uint32]$bytes[$pos + 2] -shl 8) -bor [uint32]$bytes[$pos + 3]
+              $type = [System.Text.Encoding]::ASCII.GetString($bytes, $pos + 4, 4)
+              if ($allowed -notcontains $type) {
+                Write-Error "Unexpected PNG chunk '$type' in $($_.Name)"
+                exit 1
+              }
+              $pos += 12 + $len
+            }
+            Write-Host "PNG metadata clean: $($_.Name)"
+          }
+
+      - name: Check NuGet dependencies for known vulnerabilities (CVE)
+        shell: pwsh
+        run: |
+          $out = dotnet list .\desktop\ArvPass.csproj package --vulnerable --include-transitive 2>&1 | Out-String
+          Write-Host $out
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($out -match '(?m)^\s*>') {
+            Write-Error "Vulnerable NuGet package detected!"
+            exit 1
+          }
+
+      - name: Package CI artifacts & SHA-256 checksums
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path .\ci-artifacts | Out-Null
+          Compress-Archive -Path .\dist\* -DestinationPath .\ci-artifacts\ArvPass-win-x64.zip -Force
+          Compress-Archive -Path .\dist-standalone\* -DestinationPath .\ci-artifacts\ArvPass-win-x64-standalone.zip -Force
+          Copy-Item .\index.html .\ci-artifacts\ArvPass-web-index.html -Force
+          Get-ChildItem .\ci-artifacts -File | Sort-Object Name | ForEach-Object {
+            $hash = (Get-FileHash -Algorithm SHA256 -Path $_.FullName).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Out-File -FilePath .\ci-artifacts\SHA256SUMS.txt -Encoding ascii
+
+      - name: Upload CI build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ArvPass-win-x64-artifacts
+          path: ci-artifacts/*
+          retention-days: 14

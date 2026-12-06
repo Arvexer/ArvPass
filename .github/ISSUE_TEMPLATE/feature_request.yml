@@ -1,0 +1,24 @@
+name: Feature Request
+description: Suggest an improvement aligned with offline privacy and zero-telemetry design
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ArvPass is intentionally **100% offline**, runs as `asInvoker`, avoids global hooks/process inspection, and ships zero network clients.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature description
+      description: Describe the feature and what problem it solves.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or UI notes
+    validations:
+      required: false

@@ -1,0 +1,53 @@
+name: Bug Report
+description: Report a bug in ArvPass Desktop or Web (index.html)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **ArvPass**.
+        **Important:** Never paste real passwords, personal file paths, or sensitive screenshots.
+
+  - type: input
+    id: version
+    attributes:
+      label: ArvPass Version
+      description: Visible in the header badge next to ArvPass or in the About (i) view.
+      placeholder: "v1.2.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      options:
+        - Desktop compact (dist / ArvPass-win-x64.zip)
+        - Desktop standalone (dist-standalone / ArvPass-win-x64-standalone.zip)
+        - Web single-file (index.html)
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Windows / Browser Version
+      placeholder: "Windows 11 24H2 (x64) / Edge WebView2"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and steps to reproduce it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: false
